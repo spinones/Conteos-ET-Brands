@@ -99,7 +99,7 @@ const dCL = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
 const hora = (iso) => iso ? new Date(iso).toLocaleTimeString('es-CL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }) : '–';
 const fechaCorta = (s) => { const [y, m, d] = s.split('-'); return `${d}-${m}`; };
 const S = { token: localStorage.getItem('conteos_t'), nombre: localStorage.getItem('conteos_n'), vista: 'resumen', rango: 'semana', desde: null, hasta: null,
-  estado: 'todos', abc: 'todas', q: '', datos: null, orden: { k: 'inicio', d: -1 } };
+  estado: 'todos', abc: 'todas', origen: 'todos', q: '', datos: null, orden: { k: 'inicio', d: -1 } };
 
 async function api(body) {
   const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ...body, t: S.token }) });
@@ -204,13 +204,22 @@ async function cargar() {
     for (const c of j.calendario) if (!S.abcMap.has(c.sku)) S.abcMap.set(c.sku, c.abc);
     S.datos = j;
     if (S.rango === 'ciclo') { const [d2] = rango(); j.conteos = j.conteos.filter((r) => dCL(new Date(r.inicio)) >= d2); }
+    // origen: del calendario si el SKU estaba programado para el día del conteo; si no, fuera de calendario
+    const cal = new Map();
+    for (const c of j.calendario) cal.set(c.sku, [...(cal.get(c.sku) ?? []), c.fecha]);
+    for (const r of j.conteos) {
+      const dia = dCL(new Date(r.inicio)), fechas = cal.get(r.sku) ?? [];
+      r.en_cal = fechas.includes(dia);
+      r.cal_otro = !r.en_cal && fechas.length ? fechas.map(fechaCorta).join(', ') : null;
+      r.origen = r.en_cal ? 'cal' : 'fuera';
+    }
     S.rows = enriquecer(j.conteos);
     pintar();
   } catch (e) { if (e.message !== 'sesion') $('#main').innerHTML = `<div class="empty">No se pudo cargar: ${esc(e.message)}</div>`; }
 }
 function filtradas() {
   const q = S.q.trim().toUpperCase();
-  return S.rows.filter((r) => (S.estado === 'todos' || r.estado === S.estado) && (S.abc === 'todas' || r.abc === S.abc)
+  return S.rows.filter((r) => (S.estado === 'todos' || r.estado === S.estado) && (S.abc === 'todas' || r.abc === S.abc) && (S.origen === 'todos' || r.origen === S.origen)
     && (!q || r.sku.toUpperCase().includes(q) || (r.nombre ?? '').toUpperCase().includes(q) || (r.operador ?? '').toUpperCase().includes(q)));
 }
 
@@ -241,6 +250,7 @@ function render() {
     <main><div class="filters">
       <div class="seg" id="rg">${[['hoy', 'Hoy'], ['semana', 'Esta semana'], ['pasada', 'Semana pasada'], ['ciclo', 'Ciclo']].map(([k, l]) => `<button data-r="${k}" class="${S.rango === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <select class="inp" id="fe"><option value="todos">Todos los estados</option><option value="accepted">Aceptados en PG</option><option value="counted">Por revisar en PG</option><option value="rejected">Rechazados en PG</option></select>
+      <select class="inp" id="fo"><option value="todos">Todos los conteos</option><option value="cal">Solo del calendario</option><option value="fuera">Fuera de calendario</option></select>
       <select class="inp" id="fa"><option value="todas">Todas las ABC</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
       <input class="inp grow" id="fq" placeholder="Buscar SKU, producto u operador" value="${esc(S.q)}">
       <span class="sync" id="sy"></span></div><div id="main"></div></main>
@@ -251,6 +261,7 @@ function render() {
   document.querySelectorAll('#rg button').forEach((b) => b.onclick = () => { S.rango = b.dataset.r; render(); cargar(); });
   $('#fe').onchange = (e) => { S.estado = e.target.value; pintar(); };
   $('#fa').onchange = (e) => { S.abc = e.target.value; pintar(); };
+  $('#fo').value = S.origen; $('#fo').onchange = (e) => { S.origen = e.target.value; pintar(); };
   $('#fq').oninput = (e) => { S.q = e.target.value; pintar(); };
   $('#dr').onclick = (e) => { if (e.target.id === 'dr') $('#dr').classList.remove('on'); };
   if (!S.rows) cargar();
@@ -273,7 +284,7 @@ function resumen() {
   const oo = R.reduce((a, r) => a + r.open_order, 0);
   const pend = R.filter((r) => r.est_aj === 'pend' || r.est_aj === 'mal').length;
   $('#main').innerHTML = `<div class="grid kpis">
-    ${kpi('SKUs contados', fmt(n), `${new Set(R.map((r) => r.count_id)).size} conteos en ProfitGuard · ${fmt(S.rows.filter((r) => !r.medible && !r.dup).length)} fuera del cálculo (packs, parciales, incompletos)`)}
+    ${kpi('SKUs contados', `${fmt(n)}`, `${fmt(R.filter((r) => r.en_cal).length)} del calendario · ${fmt(R.filter((r) => !r.en_cal).length)} fuera · ${new Set(R.map((r) => r.count_id)).size} conteos en ProfitGuard · ${fmt(filtradas().filter((r) => !r.medible && !r.dup).length)} fuera del cálculo (packs, parciales, incompletos)`)}
     ${kpi('IRA vs App (ajustado)', pct(ira('ok_aj')), 'Calza con la App considerando open order, canceladas y no contado')}
     ${kpi('IRA vs App (bruto)', pct(ira('ok_app')), 'Contado contra el stock de la App sin ajustar')}
     ${kpi('IRA vs WMS', pct(ira('ok_wms')), 'Lo que mide el conteo de ProfitGuard')}
@@ -348,11 +359,13 @@ function tabla(R, corta) {
   return `<div class="tablewrap"><table><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'n' : ''}" data-k="${k}">${l}${S.orden.k === k ? (S.orden.d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>
   ${R.map((r) => `<tr class="row" data-i="${S.rows.indexOf(r)}">${cols.map(([k]) => celda(r, k)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
+const origenChip = (r) => r.en_cal ? '<span class="chip info">Calendario</span>'
+  : `<span class="chip" title="${r.tipo_conteo === 'locations' ? 'Conteo por ubicación' : 'Conteo por producto'}">Fuera de calendario${r.cal_otro ? ` · programado ${esc(r.cal_otro)}` : ''}${r.tipo_conteo === 'locations' ? ' · por ubicación' : ''}</span>`;
 const AJ = { ok: ['ok', '✓ Ajustada'], mal: ['crit', '⚠ Ajuste distinto'], pend: ['warn', '● Pendiente'], na: ['', '—'] };
 function celda(r, k) {
   const v = r[k];
   if (k === 'inicio') return `<td style="white-space:nowrap">${fechaCorta(dCL(new Date(v)))} ${hora(v)}</td>`;
-  if (k === 'sku') return `<td><div class="sku">${esc(v)}${r.dup ? ' <span class="chip">reconteo previo</span>' : ''}</div><div class="nm">${esc(r.nombre)}</div></td>`;
+  if (k === 'sku') return `<td><div class="sku">${esc(v)}${r.dup ? ' <span class="chip">reconteo previo</span>' : ''}</div><div class="nm">${esc(r.nombre)}</div><div style="margin-top:3px">${origenChip(r)}</div></td>`;
   if (k === 'causa') return `<td><span class="chip ${r.causa_k}">${esc(v)}</span>${r.detalle ? `<div class="nm" title="${esc(r.detalle)}">${esc(r.detalle)}</div>` : ''}</td>`;
   if (k === 'est_aj') { const [c, l] = AJ[v]; return `<td>${l === '—' ? '<span class="nm">—</span>' : `<span class="chip ${c}">${l}</span>`}</td>`; }
   if (k === 'dif_app' || k === 'dif_ajustada') return `<td class="n ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}" style="font-weight:${k === 'dif_ajustada' ? 700 : 400}">${sg(v)}</td>`;
@@ -374,9 +387,9 @@ function conteos() {
 }
 function ligarFilas() { document.querySelectorAll('tr.row').forEach((tr) => tr.onclick = () => detalle(S.rows[+tr.dataset.i])); }
 function csv(R) {
-  const cab = ['fecha', 'hora', 'conteo_pg', 'estado_pg', 'sku', 'producto', 'abc', 'operador', 'app_al_contar', 'open_order', 'canceladas_sin_reponer', 'pick_sin_pg', 'esperado_app',
+  const cab = ['fecha', 'hora', 'conteo_pg', 'estado_pg', 'origen', 'tipo_conteo', 'sku', 'producto', 'abc', 'operador', 'app_al_contar', 'open_order', 'canceladas_sin_reponer', 'pick_sin_pg', 'esperado_app',
     'contado', 'no_contado_almacen', 'recepcion_considerada', 'packs_considerados', 'fisico', 'dif_app', 'dif_real', 'causa', 'detalle', 'ajuste_sugerido_app', 'ajuste_hecho_app', 'estado_ajuste', 'esperado_wms', 'dif_wms'];
-  const L = R.map((r) => [dCL(new Date(r.inicio)), hora(r.inicio), r.count_id, r.estado, r.sku, r.nombre, r.abc, r.operador, r.app_T, r.open_order, r.cancel, r.pick_sin_pg, r.esperado_app,
+  const L = R.map((r) => [dCL(new Date(r.inicio)), hora(r.inicio), r.count_id, r.estado, r.en_cal ? 'calendario' : `fuera de calendario${r.cal_otro ? ' (programado ' + r.cal_otro + ')' : ''}`, r.tipo_conteo === 'locations' ? 'por ubicación' : 'por producto', r.sku, r.nombre, r.abc, r.operador, r.app_T, r.open_order, r.cancel, r.pick_sin_pg, r.esperado_app,
     r.contado, r.no_contado.almacen, r.usa_rec, r.usa_pk, r.fisico, r.dif_app, r.dif_ajustada, r.causa, r.detalle, r.ajuste_sug, r.aj_post, AJ[r.est_aj][1], r.esperado_wms, r.dif_wms]);
   const txt = [cab, ...L].map((f) => f.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv' })); a.download = `conteos_vs_app_${rango().join('_')}.csv`; a.click();
@@ -387,7 +400,7 @@ function detalle(r) {
   const fila = (l, v, c = '') => `<div>${l}</div><div class="${c}" style="text-align:right">${v}</div>`;
   const ESTADO = { accepted: 'Aceptado', counted: 'Por revisar', rejected: 'Rechazado', counting: 'Contando', assigned: 'Asignado' };
   $('#pn').innerHTML = `<div style="display:flex;align-items:flex-start;gap:10px"><div class="grow"><div class="sub" style="margin:0">Conteo #${r.count_id} en ProfitGuard (${r.tipo_conteo === 'locations' ? 'por ubicación' : 'por producto'}) · ${ESTADO[r.estado] ?? r.estado} · ${esc(r.operador)}${r.revisado_por ? ` · revisó ${esc(r.revisado_por)}` : ''}</div>
-    <h2 style="font-size:20px">${esc(r.sku)} <span class="chip ${r.causa_k}">${esc(r.causa)}</span></h2><div class="nm" style="max-width:none">${esc(r.nombre)} · ABC ${r.abc} · tolerancia ±${r.tol} uds</div></div>
+    <h2 style="font-size:20px">${esc(r.sku)} <span class="chip ${r.causa_k}">${esc(r.causa)}</span> ${origenChip(r)}</h2><div class="nm" style="max-width:none">${esc(r.nombre)} · ABC ${r.abc} · tolerancia ±${r.tol} uds</div></div>
     <button class="btn" id="cl">Cerrar</button></div>
   <div class="cols" style="margin-top:14px">
     <div class="card"><h2>Lo que la App debería tener a mano</h2><p class="sub">${fechaCorta(dCL(new Date(r.inicio)))} a las ${hora(r.inicio)}</p><div class="eq">
