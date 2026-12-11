@@ -155,7 +155,8 @@ const familia = (sku) => (sku.match(/^[A-Z]+/i) ?? [sku])[0].toUpperCase();
 function enriquecer(rows) {
   // mismo SKU contado más de una vez el mismo día: vale el último (los anteriores quedan como reconteo)
   const ultimo = new Map();
-  for (const r of [...rows].sort((a, b) => a.inicio.localeCompare(b.inicio))) ultimo.set(r.sku + dCL(new Date(r.inicio)), r);
+  // un conteo rechazado en ProfitGuard no reemplaza a uno válido ni entra en los indicadores
+  for (const r of [...rows].sort((a, b) => a.inicio.localeCompare(b.inicio))) if (r.estado !== 'rejected' || !ultimo.has(r.sku + dCL(new Date(r.inicio)))) ultimo.set(r.sku + dCL(new Date(r.inicio)), r);
   for (const r of rows) {
     r.dup = ultimo.get(r.sku + dCL(new Date(r.inicio))) !== r;
     r.abc = abcDe(r.sku);
@@ -181,7 +182,7 @@ function enriquecer(rows) {
     r.cruce = null;
   }
   // cruces de SKU: misma familia, signos opuestos, se compensan (±35%) y dentro de 7 días
-  for (const r of rows) { r.parcial = r.no_contado.almacen > 0; r.medible = r.contado_completo && !r.es_kit && !r.parcial && !r.dup; }
+  for (const r of rows) { r.parcial = r.no_contado.almacen > 0; r.medible = r.contado_completo && !r.es_kit && !r.parcial && !r.dup && r.estado !== 'rejected'; }
   const malos = rows.filter((r) => !r.ok_aj && r.medible);
   for (const a of malos) for (const b of malos) {
     if (a === b || a.cruce || b.cruce || familia(a.sku) !== familia(b.sku) || Math.sign(a.dif_ajustada) === Math.sign(b.dif_ajustada)) continue;
@@ -388,7 +389,7 @@ const AJ = { ok: ['ok', '✓ Ajustada'], mal: ['crit', '⚠ Ajuste distinto'], p
 function celda(r, k) {
   const v = r[k];
   if (k === 'inicio') return `<td style="white-space:nowrap">${fechaCorta(dCL(new Date(v)))} ${hora(v)}</td>`;
-  if (k === 'sku') return `<td><div class="sku">${esc(v)}${r.dup ? ' <span class="chip">reconteo previo</span>' : ''}</div><div class="nm">${esc(r.nombre)}</div><div style="margin-top:3px">${origenChip(r)}</div></td>`;
+  if (k === 'sku') return `<td><div class="sku">${esc(v)}${r.estado === 'rejected' ? ' <span class="chip crit">rechazado en PG</span>' : r.dup ? ' <span class="chip">reconteo previo</span>' : ''}</div><div class="nm">${esc(r.nombre)}</div><div style="margin-top:3px">${origenChip(r)}</div></td>`;
   if (k === 'causa') return `<td><span class="chip ${r.causa_k}">${esc(v)}</span>${r.detalle ? `<div class="nm" title="${esc(r.detalle)}">${esc(r.detalle)}</div>` : ''}</td>`;
   if (k === 'est_aj') { const [c, l] = AJ[v]; return `<td>${l === '—' ? '<span class="nm">—</span>' : `<span class="chip ${c}">${l}</span>`}</td>`; }
   if (k === 'dif_app' || k === 'dif_ajustada') return `<td class="n ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}" style="font-weight:${k === 'dif_ajustada' ? 700 : 400}">${sg(v)}</td>`;
