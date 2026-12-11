@@ -83,6 +83,29 @@ td.n,th.n{text-align:right}
 .login input{width:100%;margin:6px 0 12px}
 .err{color:var(--crit);font-size:13px;min-height:18px}
 .prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--brand);border-radius:4px}
+@media(max-width:700px){
+.bar{flex-wrap:wrap;gap:6px 12px;padding:8px 12px}
+.logo{font-size:14px;gap:8px}.logo img{height:34px}.logo .sep{height:20px}
+.who{font-size:12px}
+.tabs{order:3;width:100%;margin:0 -4px;overflow-x:auto;scrollbar-width:none}
+.tab{padding:8px 10px;margin-bottom:-9px;white-space:nowrap}
+main{padding:12px 12px 50px}
+.filters{gap:6px}.seg{max-width:100%;overflow-x:auto}.inp{flex:1 1 140px;min-width:0}.grow{flex-basis:100%}.sync{width:100%}
+.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi .v{font-size:22px}.kpi .s{font-size:11.5px}
+.card{padding:12px;min-width:0}.two{grid-template-columns:minmax(0,1fr)}
+.tablewrap{margin:0 -12px;padding:0 12px}
+.tablewrap:has(table.tc){max-height:none;overflow:visible;margin:0;padding:0}
+table.tc,table.tc tbody{display:block}table.tc thead{display:none}
+table.tc tr.row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+table.tc td{border:0;padding:0;text-align:left!important}
+table.tc td::before{content:attr(data-l);display:block;font-size:11px;font-weight:600;color:var(--ink3)}
+table.tc td[data-k=sku],table.tc td[data-k=causa]{grid-column:1/-1}
+table.tc td[data-k=sku]{order:-2}table.tc td[data-k=sku]::before{display:none}
+table.tc td[data-k=causa]{order:9}table.tc td[data-k=est_aj]{order:10}
+.nm{max-width:none;white-space:normal}
+.panel{padding:14px}
+table:not(.tc){display:block;overflow-x:auto;max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -356,8 +379,8 @@ const COLS = [['inicio', 'Fecha'], ['sku', 'SKU'], ['abc', 'ABC'], ['operador', 
 function tabla(R, corta, completa) {
   if (!R.length) return '<div class="empty">Nada que mostrar.</div>';
   const cols = corta ? COLS.filter(([k]) => !['operador', 'abc'].includes(k)) : COLS;
-  return `<div class="tablewrap"${completa ? ' style="max-height:none"' : ''}><table><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'n' : ''}" data-k="${k}">${l}${S.orden.k === k ? (S.orden.d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>
-  ${R.map((r) => `<tr class="row" data-i="${S.rows.indexOf(r)}">${cols.map(([k]) => celda(r, k)).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tablewrap"${completa ? ' style="max-height:none"' : ''}><table class="tc"><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'n' : ''}" data-k="${k}">${l}${S.orden.k === k ? (S.orden.d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>
+  ${R.map((r) => `<tr class="row" data-i="${S.rows.indexOf(r)}">${cols.map(([k, l]) => celda(r, k).replace('<td', `<td data-k="${k}" data-l="${l}"`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const origenChip = (r) => r.en_cal ? '<span class="chip info">Calendario</span>'
   : `<span class="chip" title="${r.tipo_conteo === 'locations' ? 'Conteo por ubicación' : 'Conteo por producto'}">Fuera de calendario${r.cal_otro ? ` · programado ${esc(r.cal_otro)}` : ''}${r.tipo_conteo === 'locations' ? ' · por ubicación' : ''}</span>`;
