@@ -295,7 +295,7 @@ function resumen() {
     <div class="card"><h2>IRA diario contra la App y contra el WMS</h2><p class="sub">% de SKUs contados que calzan dentro de la tolerancia de su categoría ABC</p><div class="chart" id="ch1"></div></div>
     <div class="card"><h2>Diferencia contra la App por causa</h2><p class="sub">Unidades absolutas de diferencia bruta (contado − App), según qué la explica</p><div class="chart" id="ch2"></div></div>
   </div>
-  <div class="card" style="margin-top:14px"><h2>SKUs contados (${R.length}): ${R.filter((r) => !r.ok_aj).length} con diferencia · ${R.filter((r) => r.ok_aj).length} calzan con la App</h2><p class="sub">Ordenados de mayor a menor diferencia real (después de open order, canceladas, ubicaciones no contadas y packs)${S.rows.filter((r) => !r.medible && !r.dup).length ? ` · los conteos parciales, de packs o incompletos están en la pestaña Conteos` : ''}</p>${tabla([...R].sort((a, b) => Math.abs(b.dif_ajustada) - Math.abs(a.dif_ajustada)), true)}</div>`;
+  <div class="card" style="margin-top:14px"><h2>SKUs contados (${R.length}): ${R.filter((r) => !r.ok_aj).length} con diferencia · ${R.filter((r) => r.ok_aj).length} calzan con la App</h2><p class="sub">Ordenados de mayor a menor diferencia real (después de open order, canceladas, ubicaciones no contadas y packs)${S.rows.filter((r) => !r.medible && !r.dup).length ? ` · los conteos parciales, de packs o incompletos están en la pestaña Conteos` : ''}</p>${tabla([...R].sort((a, b) => (a.ok_aj - b.ok_aj) || Math.abs(b.dif_ajustada) - Math.abs(a.dif_ajustada)), true, true)}</div>`;
   ligarFilas();
   // serie diaria
   const dias = [...new Set(R.map((r) => dCL(new Date(r.inicio))))].sort();
@@ -353,10 +353,10 @@ function barras(el, datos) {
 // ------------------------------------------------------------------ Conteos
 const COLS = [['inicio', 'Fecha'], ['sku', 'SKU'], ['abc', 'ABC'], ['operador', 'Operador'], ['app_T', 'App al contar', 1], ['open_order', 'Open order', 1],
   ['contado', 'Contado', 1], ['dif_app', 'Dif. App', 1], ['dif_ajustada', 'Dif. real', 1], ['causa', 'Causa'], ['est_aj', 'Ajuste App']];
-function tabla(R, corta) {
+function tabla(R, corta, completa) {
   if (!R.length) return '<div class="empty">Nada que mostrar.</div>';
   const cols = corta ? COLS.filter(([k]) => !['operador', 'abc'].includes(k)) : COLS;
-  return `<div class="tablewrap"><table><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'n' : ''}" data-k="${k}">${l}${S.orden.k === k ? (S.orden.d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>
+  return `<div class="tablewrap"${completa ? ' style="max-height:none"' : ''}><table><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'n' : ''}" data-k="${k}">${l}${S.orden.k === k ? (S.orden.d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>
   ${R.map((r) => `<tr class="row" data-i="${S.rows.indexOf(r)}">${cols.map(([k]) => celda(r, k)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const origenChip = (r) => r.en_cal ? '<span class="chip info">Calendario</span>'
