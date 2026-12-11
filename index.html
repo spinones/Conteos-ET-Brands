@@ -158,7 +158,7 @@ function enriquecer(rows) {
     r.cruce = null;
   }
   // cruces de SKU: misma familia, signos opuestos, se compensan (±35%) y dentro de 7 días
-  for (const r of rows) { r.parcial_fuerte = r.no_contado.almacen > r.contado; r.medible = r.contado_completo && !r.es_kit && !r.parcial_fuerte && !r.dup; }
+  for (const r of rows) { r.parcial = r.no_contado.almacen > 0; r.medible = r.contado_completo && !r.es_kit && !r.parcial && !r.dup; }
   const malos = rows.filter((r) => !r.ok_aj && r.medible);
   for (const a of malos) for (const b of malos) {
     if (a === b || a.cruce || b.cruce || familia(a.sku) !== familia(b.sku) || Math.sign(a.dif_ajustada) === Math.sign(b.dif_ajustada)) continue;
@@ -170,7 +170,7 @@ function enriquecer(rows) {
     let c, k;
     if (!r.contado_completo) { c = 'Conteo incompleto'; k = 'warn'; }
     else if (r.es_kit) { c = 'Pack / kit'; k = ''; }
-    else if (r.parcial_fuerte) { c = 'Conteo parcial'; k = 'warn'; }
+    else if (r.parcial) { c = Math.abs(r.dif_ajustada) <= r.tol ? 'Parcial, calza' : 'Parcial: por confirmar'; k = Math.abs(r.dif_ajustada) <= r.tol ? 'info' : 'warn'; }
     else if (r.ok_aj && r.ok_app) { c = 'OK'; k = 'ok'; }
     else if (r.ok_aj) { c = 'Explicada'; k = 'info'; }
     else if (r.cruce) { c = 'Cruce de SKU'; k = 'warn'; }
@@ -179,7 +179,8 @@ function enriquecer(rows) {
     const det = [];
     if (r.open_order) det.push(`open order ${r.open_order}`);
     if (r.cancel) det.push(`${r.cancel} canceladas sin reponer`);
-    if (r.no_contado.almacen) det.push(`conteo parcial: ${r.no_contado.almacen} en ubicaciones no contadas`);
+    const sinContar = r.ubic_no_contadas.filter((u) => u.zona === 'almacen');
+    if (sinContar.length) det.push(`falta contar ${sinContar.map((u) => `${u.ubic} (${u.uds} según WMS)`).join(', ')}`);
     if (r.usa_rec) det.push(`${r.usa_rec} en recepción`);
     if (r.usa_pk) det.push(`${r.usa_pk} en packs armados`);
     if (r.pick_sin_pg) det.push(`${r.pick_sin_pg} pickeadas sin descontar en App`);
@@ -385,7 +386,7 @@ function csv(R) {
 function detalle(r) {
   const fila = (l, v, c = '') => `<div>${l}</div><div class="${c}" style="text-align:right">${v}</div>`;
   const ESTADO = { accepted: 'Aceptado', counted: 'Por revisar', rejected: 'Rechazado', counting: 'Contando', assigned: 'Asignado' };
-  $('#pn').innerHTML = `<div style="display:flex;align-items:flex-start;gap:10px"><div class="grow"><div class="sub" style="margin:0">Conteo #${r.count_id} en ProfitGuard · ${ESTADO[r.estado] ?? r.estado} · ${esc(r.operador)}${r.revisado_por ? ` · revisó ${esc(r.revisado_por)}` : ''}</div>
+  $('#pn').innerHTML = `<div style="display:flex;align-items:flex-start;gap:10px"><div class="grow"><div class="sub" style="margin:0">Conteo #${r.count_id} en ProfitGuard (${r.tipo_conteo === 'locations' ? 'por ubicación' : 'por producto'}) · ${ESTADO[r.estado] ?? r.estado} · ${esc(r.operador)}${r.revisado_por ? ` · revisó ${esc(r.revisado_por)}` : ''}</div>
     <h2 style="font-size:20px">${esc(r.sku)} <span class="chip ${r.causa_k}">${esc(r.causa)}</span></h2><div class="nm" style="max-width:none">${esc(r.nombre)} · ABC ${r.abc} · tolerancia ±${r.tol} uds</div></div>
     <button class="btn" id="cl">Cerrar</button></div>
   <div class="cols" style="margin-top:14px">
@@ -427,6 +428,7 @@ function acciones() {
   const cruces = []; const vistos = new Set();
   for (const r of R.filter((x) => x.cruce)) { const k = [r.sku, r.cruce].sort().join('|'); if (!vistos.has(k)) { vistos.add(k); cruces.push([r, R.find((x) => x.sku === r.cruce)]); } }
   const porRevisar = filtradas().filter((r) => r.estado === 'counted');
+  const parciales = filtradas().filter((r) => r.parcial && !r.dup && !r.es_kit && Math.abs(r.dif_ajustada) > r.tol).sort((a, b) => Math.abs(b.dif_ajustada) - Math.abs(a.dif_ajustada));
   const sinEsc = R.reduce((a, r) => a + r.salio_antes_sin_escaneo, 0);
   const sec = (t, s, body) => `<div class="card" style="margin-top:14px"><h2>${t}</h2><p class="sub">${s}</p>${body}</div>`;
   const lista = (rows, f) => rows.length ? `<table><tbody>${rows.map((r) => `<tr class="row" data-i="${S.rows.indexOf(r)}">${f(r)}</tr>`).join('')}</tbody></table>` : '<div class="nm">Nada pendiente 👌</div>';
@@ -437,6 +439,8 @@ function acciones() {
       lista(mal, (r) => `<td><div class="sku">${esc(r.sku)}</div></td><td>Se ajustó ${sg(r.aj_post)}</td><td>Correspondía ${sg(r.ajuste_sug)}</td><td class="nm">${esc(r.ajustes_post.map((a) => a.nota).filter(Boolean).join(' · '))}</td>`)) +
     sec(`Cruces de SKU (${cruces.length})`, 'Sobra en uno y falta en su hermano. Se corrige con un traspaso entre SKUs, no con dos ajustes.',
       cruces.length ? `<table><tbody>${cruces.map(([a, b]) => `<tr><td><b>${esc(a.sku)}</b> ${sg(a.dif_ajustada)}</td><td><b>${esc(b?.sku)}</b> ${sg(b?.dif_ajustada)}</td><td>Neto ${sg(a.dif_ajustada + (b?.dif_ajustada ?? 0))}</td></tr>`).join('')}</tbody></table>` : '<div class="nm">Ninguno detectado</div>') +
+    sec(`Ubicaciones por contar para cerrar el SKU (${parciales.length})`, 'Conteos por ubicación que no cubrieron todo el SKU y no calzan con la App asumiendo el WMS en el resto. Contar esas ubicaciones confirma si la diferencia es real.',
+      lista(parciales, (r) => `<td><div class="sku">${esc(r.sku)}</div><div class="nm">${esc(r.nombre)}</div></td><td>${fechaCorta(dCL(new Date(r.inicio)))}</td><td>${r.ubic_no_contadas.filter((u) => u.zona === 'almacen').map((u) => `<b>${esc(u.ubic)}</b> (${u.uds})`).join(' · ')}</td><td class="n">${sg(r.dif_ajustada)} vs App</td>`)) +
     sec(`Conteos por revisar en ProfitGuard (${porRevisar.length})`, 'Terminados por el operador y esperando que el líder los acepte o pida reconteo.',
       lista(porRevisar, (r) => `<td><div class="sku">${esc(r.sku)}</div></td><td>#${r.count_id}</td><td>${esc(r.operador)}</td><td class="n">${sg(r.dif_wms)} vs WMS</td><td class="n">${sg(r.dif_ajustada)} vs App</td>`)) +
     sec('Proceso', 'Señales de que la App y la bodega no van al mismo ritmo', `<ul class="list">
