@@ -126,9 +126,26 @@ function tolerancia(abc, base) {
 }
 const familia = (sku) => (sku.match(/^[A-Z]+/i) ?? [sku])[0].toUpperCase();
 function enriquecer(rows) {
+  // mismo SKU contado más de una vez el mismo día: vale el último (los anteriores quedan como reconteo)
+  const ultimo = new Map();
+  for (const r of [...rows].sort((a, b) => a.inicio.localeCompare(b.inicio))) ultimo.set(r.sku + dCL(new Date(r.inicio)), r);
   for (const r of rows) {
+    r.dup = ultimo.get(r.sku + dCL(new Date(r.inicio))) !== r;
     r.abc = abcDe(r.sku);
     r.tol = tolerancia(r.abc, r.esperado_app);
+    // lo contado + almacén no contado es firme; recepción (tránsito) y packs armados solo se suman si explican la diferencia,
+    // porque a veces ya están en la App (compra ingresada) y a veces no
+    const alm = r.no_contado.almacen, rec = r.no_contado.recepcion, pk = r.packs;
+    const base = r.contado + alm - r.esperado_app;
+    const ops = [[0, 0]];
+    if (rec) ops.push([rec, 0]);
+    if (pk) ops.push([0, pk]);
+    if (rec && pk) ops.push([rec, pk]);
+    const ok = ops.find(([a, b]) => Math.abs(base + a + b) <= r.tol) ?? [0, 0];
+    r.usa_rec = ok[0]; r.usa_pk = ok[1];
+    r.parcial = alm > 0;
+    r.fisico = r.contado + alm + ok[0] + ok[1];
+    r.dif_ajustada = r.fisico - r.esperado_app;
     r.ajuste_sug = r.dif_ajustada + r.cancel; // lo que hay que mover en la App para que quede igual a lo físico disponible
     r.aj_post = (r.ajustes_post ?? []).reduce((a, x) => a + x.uds, 0);
     r.ok_app = Math.abs(r.dif_app) <= r.tol;
@@ -155,8 +172,9 @@ function enriquecer(rows) {
     const det = [];
     if (r.open_order) det.push(`open order ${r.open_order}`);
     if (r.cancel) det.push(`${r.cancel} canceladas sin reponer`);
-    if (r.no_contado.almacen + r.no_contado.recepcion) det.push(`${r.no_contado.almacen + r.no_contado.recepcion} en ubicaciones no contadas`);
-    if (r.packs) det.push(`${r.packs} en packs`);
+    if (r.no_contado.almacen) det.push(`conteo parcial: ${r.no_contado.almacen} en ubicaciones no contadas`);
+    if (r.usa_rec) det.push(`${r.usa_rec} en recepción`);
+    if (r.usa_pk) det.push(`${r.usa_pk} en packs armados`);
     if (r.pick_sin_pg) det.push(`${r.pick_sin_pg} pickeadas sin descontar en App`);
     if (r.cruce) det.push(`compensa con ${r.cruce}`);
     r.detalle = det.join(' · ');
@@ -239,7 +257,7 @@ const icono = () => `<svg width="16" height="16" viewBox="0 0 32 32"><path d="M8
 
 // ------------------------------------------------------------------ Resumen
 function resumen() {
-  const R = filtradas().filter((r) => r.contado_completo);
+  const R = filtradas().filter((r) => r.contado_completo && !r.dup);
   if (!R.length) { $('#main').innerHTML = '<div class="empty">No hay conteos terminados en este rango.</div>'; return; }
   const n = R.length, ira = (k) => R.filter((r) => r[k]).length / n;
   const sobr = R.filter((r) => !r.ok_aj && r.dif_ajustada > 0).reduce((a, r) => a + r.dif_ajustada, 0);
@@ -267,8 +285,9 @@ function resumen() {
   // causas (unidades absolutas de la diferencia bruta)
   const causas = [['Open order', R.reduce((a, r) => a + Math.min(Math.abs(r.dif_app), r.open_order), 0)],
     ['Canceladas sin reponer', R.reduce((a, r) => a + r.cancel, 0)],
-    ['Ubicaciones no contadas', R.reduce((a, r) => a + r.no_contado.almacen + r.no_contado.recepcion, 0)],
-    ['Packs armados', R.reduce((a, r) => a + r.packs, 0)],
+    ['Ubicaciones no contadas', R.reduce((a, r) => a + r.no_contado.almacen, 0)],
+    ['Stock en recepción', R.reduce((a, r) => a + r.usa_rec, 0)],
+    ['Packs armados', R.reduce((a, r) => a + r.usa_pk, 0)],
     ['Cruce de SKU', R.filter((r) => r.cruce).reduce((a, r) => a + Math.abs(r.dif_ajustada), 0)],
     ['Diferencia real', R.filter((r) => !r.ok_aj && !r.cruce).reduce((a, r) => a + Math.abs(r.dif_ajustada), 0)]].filter((x) => x[1] > 0);
   barras($('#ch2'), causas);
@@ -325,7 +344,7 @@ const AJ = { ok: ['ok', '✓ Ajustada'], mal: ['crit', '⚠ Ajuste distinto'], p
 function celda(r, k) {
   const v = r[k];
   if (k === 'inicio') return `<td style="white-space:nowrap">${fechaCorta(dCL(new Date(v)))} ${hora(v)}</td>`;
-  if (k === 'sku') return `<td><div class="sku">${esc(v)}</div><div class="nm">${esc(r.nombre)}</div></td>`;
+  if (k === 'sku') return `<td><div class="sku">${esc(v)}${r.dup ? ' <span class="chip">reconteo previo</span>' : ''}</div><div class="nm">${esc(r.nombre)}</div></td>`;
   if (k === 'causa') return `<td><span class="chip ${r.causa_k}">${esc(v)}</span>${r.detalle ? `<div class="nm" title="${esc(r.detalle)}">${esc(r.detalle)}</div>` : ''}</td>`;
   if (k === 'est_aj') { const [c, l] = AJ[v]; return `<td>${l === '—' ? '<span class="nm">—</span>' : `<span class="chip ${c}">${l}</span>`}</td>`; }
   if (k === 'dif_app' || k === 'dif_ajustada') return `<td class="n ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}" style="font-weight:${k === 'dif_ajustada' ? 700 : 400}">${sg(v)}</td>`;
@@ -348,9 +367,9 @@ function conteos() {
 function ligarFilas() { document.querySelectorAll('tr.row').forEach((tr) => tr.onclick = () => detalle(S.rows[+tr.dataset.i])); }
 function csv(R) {
   const cab = ['fecha', 'hora', 'conteo_pg', 'estado_pg', 'sku', 'producto', 'abc', 'operador', 'app_al_contar', 'open_order', 'canceladas_sin_reponer', 'pick_sin_pg', 'esperado_app',
-    'contado', 'no_contado_almacen', 'no_contado_recepcion', 'packs', 'fisico', 'dif_app', 'dif_real', 'causa', 'detalle', 'ajuste_sugerido_app', 'ajuste_hecho_app', 'estado_ajuste', 'esperado_wms', 'dif_wms'];
+    'contado', 'no_contado_almacen', 'recepcion_considerada', 'packs_considerados', 'fisico', 'dif_app', 'dif_real', 'causa', 'detalle', 'ajuste_sugerido_app', 'ajuste_hecho_app', 'estado_ajuste', 'esperado_wms', 'dif_wms'];
   const L = R.map((r) => [dCL(new Date(r.inicio)), hora(r.inicio), r.count_id, r.estado, r.sku, r.nombre, r.abc, r.operador, r.app_T, r.open_order, r.cancel, r.pick_sin_pg, r.esperado_app,
-    r.contado, r.no_contado.almacen, r.no_contado.recepcion, r.packs, r.fisico, r.dif_app, r.dif_ajustada, r.causa, r.detalle, r.ajuste_sug, r.aj_post, AJ[r.est_aj][1], r.esperado_wms, r.dif_wms]);
+    r.contado, r.no_contado.almacen, r.usa_rec, r.usa_pk, r.fisico, r.dif_app, r.dif_ajustada, r.causa, r.detalle, r.ajuste_sug, r.aj_post, AJ[r.est_aj][1], r.esperado_wms, r.dif_wms]);
   const txt = [cab, ...L].map((f) => f.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv' })); a.download = `conteos_vs_app_${rango().join('_')}.csv`; a.click();
 }
@@ -368,8 +387,9 @@ function detalle(r) {
       ${fila('+ Canceladas que la App no repuso', sg(r.cancel))}${fila('− Pickeado sin descontar en App', sg(-r.pick_sin_pg))}
       <div class="t">Esperado</div><div class="t" style="text-align:right">${fmt(r.esperado_app)}</div></div></div>
     <div class="card"><h2>Lo que hay físicamente</h2><p class="sub">Según el conteo y el WMS al mismo minuto</p><div class="eq">
-      ${fila('Contado', fmt(r.contado))}${fila('+ En almacén no contado', sg(r.no_contado.almacen))}${fila('+ En recepción / 3C', sg(r.no_contado.recepcion))}
-      ${fila('+ Dentro de packs armados', sg(r.packs))}<div class="t">Físico</div><div class="t" style="text-align:right">${fmt(r.fisico)}</div></div></div>
+      ${fila('Contado', fmt(r.contado))}${fila('+ En almacén no contado', sg(r.no_contado.almacen))}
+      ${fila(`+ En recepción / tránsito${r.no_contado.recepcion && !r.usa_rec ? ` <span class="nm">(${r.no_contado.recepcion} no se suman: no calzan con la App)</span>` : ''}`, sg(r.usa_rec))}
+      ${fila(`+ Dentro de packs armados${r.packs && !r.usa_pk ? ` <span class="nm">(${r.packs} no se suman: no calzan con la App)</span>` : ''}`, sg(r.usa_pk))}<div class="t">Físico</div><div class="t" style="text-align:right">${fmt(r.fisico)}</div></div></div>
   </div>
   <div class="card" style="margin-top:14px;display:flex;gap:24px;flex-wrap:wrap">
     <div><div class="sub" style="margin:0">Dif. App (bruta)</div><div class="big ${r.dif_app > 0 ? 'pos' : r.dif_app < 0 ? 'neg' : ''}">${sg(r.dif_app)}</div></div>
@@ -394,7 +414,7 @@ function detalle(r) {
 
 // ------------------------------------------------------------------ Acciones
 function acciones() {
-  const R = filtradas().filter((r) => r.contado_completo);
+  const R = filtradas().filter((r) => r.contado_completo && !r.dup);
   const pend = R.filter((r) => r.est_aj === 'pend' && !r.cruce).sort((a, b) => Math.abs(b.ajuste_sug) - Math.abs(a.ajuste_sug));
   const mal = R.filter((r) => r.est_aj === 'mal');
   const cruces = []; const vistos = new Set();
