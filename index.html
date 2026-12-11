@@ -295,7 +295,7 @@ function resumen() {
     <div class="card"><h2>IRA diario contra la App y contra el WMS</h2><p class="sub">% de SKUs contados que calzan dentro de la tolerancia de su categoría ABC</p><div class="chart" id="ch1"></div></div>
     <div class="card"><h2>Diferencia contra la App por causa</h2><p class="sub">Unidades absolutas de diferencia bruta (contado − App), según qué la explica</p><div class="chart" id="ch2"></div></div>
   </div>
-  <div class="card" style="margin-top:14px"><h2>Mayores diferencias reales</h2><p class="sub">Lo que queda después de descontar open order, canceladas, ubicaciones no contadas y packs</p>${tabla(R.filter((r) => !r.ok_aj).sort((a, b) => Math.abs(b.dif_ajustada) - Math.abs(a.dif_ajustada)).slice(0, 8), true)}</div>`;
+  <div class="card" style="margin-top:14px"><h2>SKUs contados (${R.length}): ${R.filter((r) => !r.ok_aj).length} con diferencia · ${R.filter((r) => r.ok_aj).length} calzan con la App</h2><p class="sub">Ordenados de mayor a menor diferencia real (después de open order, canceladas, ubicaciones no contadas y packs)${S.rows.filter((r) => !r.medible && !r.dup).length ? ` · los conteos parciales, de packs o incompletos están en la pestaña Conteos` : ''}</p>${tabla([...R].sort((a, b) => Math.abs(b.dif_ajustada) - Math.abs(a.dif_ajustada)), true)}</div>`;
   ligarFilas();
   // serie diaria
   const dias = [...new Set(R.map((r) => dCL(new Date(r.inicio))))].sort();
