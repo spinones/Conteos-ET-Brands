@@ -223,7 +223,7 @@ function render() {
         S.token = j.token; S.nombre = j.nombre; localStorage.setItem('conteos_t', j.token); localStorage.setItem('conteos_n', j.nombre); render();
       } catch (e) { $('#er').textContent = e.message; $('#go').disabled = false; }
     };
-    $('#go').onclick = go; $('#pw').onkeydown = (e) => e.key === 'Enter' && go();
+    $('#go').onclick = go; $('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     return;
   }
   const tabs = [['resumen', 'Resumen'], ['conteos', 'Conteos'], ['acciones', 'Acciones'], ['cobertura', 'Cobertura del ciclo']];
