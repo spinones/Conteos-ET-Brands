@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conteos vs App · ET Brands</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23257de0'/><path d='M8 22V12m6 10V8m6 14v-7m6 7V11' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
+<style>
+:root{
+  color-scheme:light;
+  --page:#f6f7f9;--surface:#fff;--ink:#191919;--ink2:#666;--ink3:#8a8a8a;--line:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.10);
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;
+  --good:#0aac23;--good-t:#006c10;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;
+  --chip-ok:#e6f6e9;--chip-warn:#fff4d6;--chip-crit:#fde4e4;--chip-info:#e5f0fc;--chip-n:#efefef;
+  --acc:#257de0;--r:14px;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--ink3:#7a7a7a;--line:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--good-t:#53c556;
+  --chip-ok:#16301b;--chip-warn:#3a2f10;--chip-crit:#3d1a1a;--chip-info:#14283f;--chip-n:#2a2a2a;--acc:#338ced}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--page);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar{max-width:1320px;margin:auto;display:flex;align-items:center;gap:16px;padding:10px 20px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.logo i{width:28px;height:28px;border-radius:8px;background:var(--acc);display:grid;place-items:center}
+.tabs{display:flex;gap:4px;margin-left:8px}
+.tab{border:0;background:none;padding:8px 12px;border-radius:9px;cursor:pointer;color:var(--ink2);font-weight:600}
+.tab.on{background:var(--chip-info);color:var(--acc)}
+.who{margin-left:auto;color:var(--ink2);font-size:13px;display:flex;gap:12px;align-items:center;white-space:nowrap}
+.link{border:0;background:none;color:var(--acc);cursor:pointer;padding:0}
+main{max-width:1320px;margin:auto;padding:18px 20px 60px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:7px;cursor:pointer;color:var(--ink2);font-weight:600;font-size:13px}
+.seg button.on{background:var(--ink);color:var(--surface)}
+.inp{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px}
+.grow{flex:1}
+.sync{font-size:12px;color:var(--ink3)}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--surface);border-radius:var(--r);box-shadow:0 0 0 1px var(--ring);padding:16px}
+.kpi .l{color:var(--ink2);font-size:12.5px;font-weight:600}
+.kpi .v{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--ink2);font-size:12.5px;margin-top:2px}
+.two{grid-template-columns:1.4fr 1fr;margin-top:14px}
+@media(max-width:900px){.two{grid-template-columns:1fr}.tabs{overflow:auto}}
+h2{font-size:15px;margin:0 0 2px}
+.sub{color:var(--ink2);font-size:12.5px;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--ink2);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--surface);cursor:pointer;user-select:none}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.row{cursor:pointer}tr.row:hover td{background:var(--page)}
+td.n,th.n{text-align:right}
+.sku{font-weight:650}.nm{color:var(--ink3);font-size:12px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;background:var(--chip-n)}
+.chip.ok{background:var(--chip-ok);color:var(--good-t)}.chip.warn{background:var(--chip-warn)}.chip.crit{background:var(--chip-crit);color:var(--crit)}.chip.info{background:var(--chip-info);color:var(--acc)}
+.pos{color:var(--good-t)}.neg{color:var(--crit)}
+.tablewrap{max-height:70vh;overflow:auto;margin:0 -16px;padding:0 16px}
+.empty{padding:40px;text-align:center;color:var(--ink2)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13px}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* gráficos */
+.chart{position:relative}.chart svg{display:block;width:100%;overflow:visible}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;padding:7px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .1s}
+/* detalle */
+.drawer{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:20}
+.drawer.on{display:block}
+.panel{position:absolute;right:0;top:0;bottom:0;width:min(760px,100%);background:var(--page);overflow:auto;padding:20px;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
+.eq{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-variant-numeric:tabular-nums}
+.eq .t{border-top:1px solid var(--line);padding-top:4px;font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.big{font-size:26px;font-weight:700}
+.list li{margin:3px 0}
+.login{max-width:380px;margin:12vh auto;padding:28px}
+.login input{width:100%;margin:6px 0 12px}
+.err{color:var(--crit);font-size:13px;min-height:18px}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--s1);border-radius:4px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const API = 'https://xsmnvryiwekhkslzthrv.supabase.co/functions/v1/conteos';
+const TZ = 'America/Santiago';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (n, d = 0) => n == null || Number.isNaN(n) ? '–' : Number(n).toLocaleString('es-CL', { maximumFractionDigits: d, minimumFractionDigits: d });
+const sg = (n) => n == null ? '–' : (n > 0 ? '+' : '') + fmt(n);
+const pct = (n) => n == null ? '–' : fmt(n * 100, 1) + '%';
+const dCL = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+const hora = (iso) => iso ? new Date(iso).toLocaleTimeString('es-CL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }) : '–';
+const fechaCorta = (s) => { const [y, m, d] = s.split('-'); return `${d}-${m}`; };
+const S = { token: localStorage.getItem('conteos_t'), nombre: localStorage.getItem('conteos_n'), vista: 'resumen', rango: 'semana', desde: null, hasta: null,
+  estado: 'todos', abc: 'todas', q: '', datos: null, orden: { k: 'inicio', d: -1 } };
+
+async function api(body) {
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ...body, t: S.token }) });
+  const j = await r.json().catch(() => ({ ok: false, error: 'Sin respuesta del servidor' }));
+  if (r.status === 401) { salir(); throw new Error('sesion'); }
+  if (!j.ok) throw new Error(j.error || 'Error');
+  return j;
+}
+function salir() { localStorage.removeItem('conteos_t'); S.token = null; render(); }
+
+// ------------------------------------------------------------------ rangos de fecha
+function rango() {
+  const hoy = new Date(dCL(new Date()) + 'T12:00:00');
+  const lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+  const f = (d) => dCL(d);
+  if (S.rango === 'hoy') return [f(hoy), f(hoy)];
+  if (S.rango === 'semana') return [f(lunes), f(hoy)];
+  if (S.rango === 'pasada') { const a = new Date(lunes); a.setDate(a.getDate() - 7); const b = new Date(lunes); b.setDate(b.getDate() - 1); return [f(a), f(b)]; }
+  if (S.rango === 'ciclo') { const c = S.datos?.calendario ?? []; return [c[0]?.fecha ?? f(lunes), f(hoy)]; }
+  return [S.desde ?? f(lunes), S.hasta ?? f(hoy)];
+}
+
+// ------------------------------------------------------------------ reglas de análisis
+const abcDe = (sku) => S.abcMap?.get(sku) ?? '–';
+function tolerancia(abc, base) {
+  const p = abc === 'A' ? 0.01 : abc === 'B' ? 0.02 : (abc === 'C' || abc === 'D') ? 0.05 : 0.02;
+  return Math.max(2, Math.round(Math.abs(base) * p));
+}
+const familia = (sku) => (sku.match(/^[A-Z]+/i) ?? [sku])[0].toUpperCase();
+function enriquecer(rows) {
+  for (const r of rows) {
+    r.abc = abcDe(r.sku);
+    r.tol = tolerancia(r.abc, r.esperado_app);
+    r.ajuste_sug = r.dif_ajustada + r.cancel; // lo que hay que mover en la App para que quede igual a lo físico disponible
+    r.aj_post = (r.ajustes_post ?? []).reduce((a, x) => a + x.uds, 0);
+    r.ok_app = Math.abs(r.dif_app) <= r.tol;
+    r.ok_aj = Math.abs(r.dif_ajustada) <= r.tol;
+    r.ok_wms = Math.abs(r.dif_wms) <= r.tol;
+    r.cruce = null;
+  }
+  // cruces de SKU: misma familia, signos opuestos, se compensan (±35%) y dentro de 7 días
+  const malos = rows.filter((r) => !r.ok_aj && r.contado_completo);
+  for (const a of malos) for (const b of malos) {
+    if (a === b || a.cruce || b.cruce || familia(a.sku) !== familia(b.sku) || Math.sign(a.dif_ajustada) === Math.sign(b.dif_ajustada)) continue;
+    if (Math.abs(new Date(a.inicio) - new Date(b.inicio)) > 7 * 864e5) continue;
+    const m = Math.max(Math.abs(a.dif_ajustada), Math.abs(b.dif_ajustada));
+    if (Math.abs(a.dif_ajustada + b.dif_ajustada) <= 0.35 * m) { a.cruce = b.sku; b.cruce = a.sku; }
+  }
+  for (const r of rows) {
+    let c, k;
+    if (!r.contado_completo) { c = 'Conteo incompleto'; k = 'warn'; }
+    else if (r.ok_aj && r.ok_app) { c = 'OK'; k = 'ok'; }
+    else if (r.ok_aj) { c = 'Explicada'; k = 'info'; }
+    else if (r.cruce) { c = 'Cruce de SKU'; k = 'warn'; }
+    else { c = r.dif_ajustada > 0 ? 'Sobrante real' : 'Faltante real'; k = 'crit'; }
+    r.causa = c; r.causa_k = k;
+    const det = [];
+    if (r.open_order) det.push(`open order ${r.open_order}`);
+    if (r.cancel) det.push(`${r.cancel} canceladas sin reponer`);
+    if (r.no_contado.almacen + r.no_contado.recepcion) det.push(`${r.no_contado.almacen + r.no_contado.recepcion} en ubicaciones no contadas`);
+    if (r.packs) det.push(`${r.packs} en packs`);
+    if (r.pick_sin_pg) det.push(`${r.pick_sin_pg} pickeadas sin descontar en App`);
+    if (r.cruce) det.push(`compensa con ${r.cruce}`);
+    r.detalle = det.join(' · ');
+    // ajuste en la App después del conteo
+    const necesita = Math.abs(r.ajuste_sug) > r.tol;
+    if (r.ajustes_post?.length) r.est_aj = Math.abs(r.aj_post - r.ajuste_sug) <= r.tol ? 'ok' : 'mal';
+    else r.est_aj = necesita && r.contado_completo ? 'pend' : 'na';
+  }
+  return rows;
+}
+
+// ------------------------------------------------------------------ carga
+async function cargar() {
+  const [d, h] = rango();
+  $('#main').innerHTML = '<div class="empty">Cargando conteos…</div>';
+  try {
+    const j = await api({ accion: 'datos', desde: S.rango === 'ciclo' ? '2000-01-01' : d, hasta: h });
+    S.abcMap = new Map(j.abc.map((x) => [x.sku, x.abc]));
+    for (const c of j.calendario) if (!S.abcMap.has(c.sku)) S.abcMap.set(c.sku, c.abc);
+    S.datos = j;
+    if (S.rango === 'ciclo') { const [d2] = rango(); j.conteos = j.conteos.filter((r) => dCL(new Date(r.inicio)) >= d2); }
+    S.rows = enriquecer(j.conteos);
+    pintar();
+  } catch (e) { if (e.message !== 'sesion') $('#main').innerHTML = `<div class="empty">No se pudo cargar: ${esc(e.message)}</div>`; }
+}
+function filtradas() {
+  const q = S.q.trim().toUpperCase();
+  return S.rows.filter((r) => (S.estado === 'todos' || r.estado === S.estado) && (S.abc === 'todas' || r.abc === S.abc)
+    && (!q || r.sku.toUpperCase().includes(q) || (r.nombre ?? '').toUpperCase().includes(q) || (r.operador ?? '').toUpperCase().includes(q)));
+}
+
+// ------------------------------------------------------------------ pantallas
+function render() {
+  if (!S.token) {
+    $('#app').innerHTML = `<div class="card login"><div class="logo" style="margin-bottom:14px"><i>${icono()}</i>Conteos vs App</div>
+      <p class="sub">Entra con tu correo y la misma clave de Gemba.</p>
+      <label>Correo<input class="inp" id="em" type="email" autocomplete="username"></label>
+      <label>Clave<input class="inp" id="pw" type="password" autocomplete="current-password"></label>
+      <div class="err" id="er"></div><button class="btn pri" id="go" style="width:100%">Entrar</button></div>`;
+    const go = async () => {
+      $('#er').textContent = ''; $('#go').disabled = true;
+      try {
+        const r = await fetch(API, { method: 'POST', body: JSON.stringify({ accion: 'login', email: $('#em').value, password: $('#pw').value }) });
+        const j = await r.json();
+        if (!j.ok) throw new Error(j.error);
+        S.token = j.token; S.nombre = j.nombre; localStorage.setItem('conteos_t', j.token); localStorage.setItem('conteos_n', j.nombre); render();
+      } catch (e) { $('#er').textContent = e.message; $('#go').disabled = false; }
+    };
+    $('#go').onclick = go; $('#pw').onkeydown = (e) => e.key === 'Enter' && go();
+    return;
+  }
+  const tabs = [['resumen', 'Resumen'], ['conteos', 'Conteos'], ['acciones', 'Acciones'], ['cobertura', 'Cobertura del ciclo']];
+  $('#app').innerHTML = `<div class="top"><div class="bar"><div class="logo"><i>${icono()}</i>Conteos vs App</div>
+    <nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.vista === k ? 'on' : ''}" data-v="${k}">${l}</button>`).join('')}</nav>
+    <div class="who">${esc(S.nombre ?? '')}<button class="link" id="out">Salir</button></div></div></div>
+    <main><div class="filters">
+      <div class="seg" id="rg">${[['hoy', 'Hoy'], ['semana', 'Esta semana'], ['pasada', 'Semana pasada'], ['ciclo', 'Ciclo']].map(([k, l]) => `<button data-r="${k}" class="${S.rango === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <select class="inp" id="fe"><option value="todos">Todos los estados</option><option value="accepted">Aceptados en PG</option><option value="counted">Por revisar en PG</option><option value="rejected">Rechazados en PG</option></select>
+      <select class="inp" id="fa"><option value="todas">Todas las ABC</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+      <input class="inp grow" id="fq" placeholder="Buscar SKU, producto u operador" value="${esc(S.q)}">
+      <span class="sync" id="sy"></span></div><div id="main"></div></main>
+    <div class="drawer" id="dr"><div class="panel" id="pn"></div></div>`;
+  $('#fe').value = S.estado; $('#fa').value = S.abc;
+  $('#out').onclick = salir;
+  document.querySelectorAll('.tab').forEach((b) => b.onclick = () => { S.vista = b.dataset.v; render(); pintar(); });
+  document.querySelectorAll('#rg button').forEach((b) => b.onclick = () => { S.rango = b.dataset.r; render(); cargar(); });
+  $('#fe').onchange = (e) => { S.estado = e.target.value; pintar(); };
+  $('#fa').onchange = (e) => { S.abc = e.target.value; pintar(); };
+  $('#fq').oninput = (e) => { S.q = e.target.value; pintar(); };
+  $('#dr').onclick = (e) => { if (e.target.id === 'dr') $('#dr').classList.remove('on'); };
+  if (!S.rows) cargar();
+}
+function pintar() {
+  if (!S.rows || !$('#main')) return;
+  const u = S.datos.ultima_sync;
+  $('#sy').textContent = u ? `Datos de ProfitGuard al ${new Date(u).toLocaleString('es-CL', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '';
+  ({ resumen, conteos, acciones, cobertura })[S.vista]();
+}
+const icono = () => `<svg width="16" height="16" viewBox="0 0 32 32"><path d="M8 24V14m6 10V8m6 16v-8m6 8V11" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+
+// ------------------------------------------------------------------ Resumen
+function resumen() {
+  const R = filtradas().filter((r) => r.contado_completo);
+  if (!R.length) { $('#main').innerHTML = '<div class="empty">No hay conteos terminados en este rango.</div>'; return; }
+  const n = R.length, ira = (k) => R.filter((r) => r[k]).length / n;
+  const sobr = R.filter((r) => !r.ok_aj && r.dif_ajustada > 0).reduce((a, r) => a + r.dif_ajustada, 0);
+  const falt = R.filter((r) => !r.ok_aj && r.dif_ajustada < 0).reduce((a, r) => a + r.dif_ajustada, 0);
+  const oo = R.reduce((a, r) => a + r.open_order, 0);
+  const pend = R.filter((r) => r.est_aj === 'pend' || r.est_aj === 'mal').length;
+  $('#main').innerHTML = `<div class="grid kpis">
+    ${kpi('SKUs contados', fmt(n), `${new Set(R.map((r) => r.count_id)).size} conteos en ProfitGuard`)}
+    ${kpi('IRA vs App (ajustado)', pct(ira('ok_aj')), 'Calza con la App considerando open order, canceladas y no contado')}
+    ${kpi('IRA vs App (bruto)', pct(ira('ok_app')), 'Contado contra el stock de la App sin ajustar')}
+    ${kpi('IRA vs WMS', pct(ira('ok_wms')), 'Lo que mide el conteo de ProfitGuard')}
+    ${kpi('Diferencia real', `<span class="pos">${sg(sobr)}</span> / <span class="neg">${sg(falt)}</span>`, 'Unidades sobrantes / faltantes por ajustar en la App')}
+    ${kpi('Open order al contar', fmt(oo), `Unidades vendidas que seguían en la estantería · ${pend} ajustes pendientes o distintos`)}
+  </div>
+  <div class="grid two">
+    <div class="card"><h2>IRA diario contra la App y contra el WMS</h2><p class="sub">% de SKUs contados que calzan dentro de la tolerancia de su categoría ABC</p><div class="chart" id="ch1"></div></div>
+    <div class="card"><h2>Diferencia contra la App por causa</h2><p class="sub">Unidades absolutas de diferencia bruta (contado − App), según qué la explica</p><div class="chart" id="ch2"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>Mayores diferencias reales</h2><p class="sub">Lo que queda después de descontar open order, canceladas, ubicaciones no contadas y packs</p>${tabla(R.filter((r) => !r.ok_aj).sort((a, b) => Math.abs(b.dif_ajustada) - Math.abs(a.dif_ajustada)).slice(0, 8), true)}</div>`;
+  ligarFilas();
+  // serie diaria
+  const dias = [...new Set(R.map((r) => dCL(new Date(r.inicio))))].sort();
+  const serie = (k) => dias.map((d) => { const x = R.filter((r) => dCL(new Date(r.inicio)) === d); return x.filter((r) => r[k]).length / x.length; });
+  lineas($('#ch1'), dias.map(fechaCorta), [{ n: 'vs App (ajustado)', c: 'var(--s1)', v: serie('ok_aj') }, { n: 'vs WMS', c: 'var(--s2)', v: serie('ok_wms') }], dias.map((d) => R.filter((r) => dCL(new Date(r.inicio)) === d).length));
+  // causas (unidades absolutas de la diferencia bruta)
+  const causas = [['Open order', R.reduce((a, r) => a + Math.min(Math.abs(r.dif_app), r.open_order), 0)],
+    ['Canceladas sin reponer', R.reduce((a, r) => a + r.cancel, 0)],
+    ['Ubicaciones no contadas', R.reduce((a, r) => a + r.no_contado.almacen + r.no_contado.recepcion, 0)],
+    ['Packs armados', R.reduce((a, r) => a + r.packs, 0)],
+    ['Cruce de SKU', R.filter((r) => r.cruce).reduce((a, r) => a + Math.abs(r.dif_ajustada), 0)],
+    ['Diferencia real', R.filter((r) => !r.ok_aj && !r.cruce).reduce((a, r) => a + Math.abs(r.dif_ajustada), 0)]].filter((x) => x[1] > 0);
+  barras($('#ch2'), causas);
+}
+const kpi = (l, v, s) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+
+function lineas(el, xs, series, ns) {
+  const W = 640, H = 230, L = 40, B = 26, T = 10, Rr = 12, w = W - L - Rr, h = H - T - B;
+  const x = (i) => L + (xs.length === 1 ? w / 2 : (i * w) / (xs.length - 1)), y = (v) => T + h - v * h;
+  let g = '';
+  for (const v of [0, .25, .5, .75, 1]) g += `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" font-size="11" fill="var(--ink2)" text-anchor="end">${v * 100}%</text>`;
+  xs.forEach((d, i) => { g += `<text x="${x(i)}" y="${H - 6}" font-size="11" fill="var(--ink2)" text-anchor="middle">${d}</text>`; });
+  for (const s of series) {
+    g += `<path d="${s.v.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('')}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round"/>`;
+    s.v.forEach((v, i) => { g += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${s.c}" stroke="var(--surface)" stroke-width="2"/>`; });
+  }
+  g += `<line id="cx" y1="${T}" y2="${T + h}" stroke="var(--axis)" opacity="0"/>`;
+  el.innerHTML = `<div class="legend">${series.map((s) => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}</div>
+    <svg viewBox="0 0 ${W} ${H}">${g}<rect x="${L}" y="${T}" width="${w}" height="${h}" fill="transparent" id="hit"/></svg><div class="tip"></div>`;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), cx = el.querySelector('#cx');
+  el.querySelector('#hit').onmousemove = (e) => {
+    const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(xs.length - 1, Math.round(((px - L) / w) * (xs.length - 1))));
+    cx.setAttribute('x1', x(i)); cx.setAttribute('x2', x(i)); cx.setAttribute('opacity', 1);
+    tip.innerHTML = `<b>${xs[i]}</b> · ${ns[i]} SKUs<br>${series.map((s) => `${s.n}: ${pct(s.v[i])}`).join('<br>')}`;
+    tip.style.left = (x(i) / W) * r.width + 'px'; tip.style.top = (y(Math.max(...series.map((s) => s.v[i]))) / H) * r.height + 'px'; tip.style.opacity = 1;
+  };
+  el.querySelector('#hit').onmouseleave = () => { tip.style.opacity = 0; cx.setAttribute('opacity', 0); };
+}
+function barras(el, datos) {
+  if (!datos.length) { el.innerHTML = '<div class="empty">Sin diferencias</div>'; return; }
+  const max = Math.max(...datos.map((d) => d[1])), W = 460, fila = 34, H = datos.length * fila, L = 160, Rr = 56;
+  let g = '';
+  datos.forEach(([n, v], i) => {
+    const yy = i * fila + 8, bw = Math.max(4, ((W - L - Rr) * v) / max);
+    g += `<g class="b"><rect x="0" y="${i * fila}" width="${W}" height="${fila}" fill="transparent"/>
+      <text x="${L - 10}" y="${yy + 14}" font-size="12" fill="var(--ink)" text-anchor="end">${n}</text>
+      <rect x="${L}" y="${yy + 2}" width="${bw}" height="18" rx="4" fill="${n === 'Diferencia real' ? 'var(--crit)' : 'var(--s1)'}"/>
+      <text x="${L + bw + 6}" y="${yy + 15}" font-size="12" fill="var(--ink2)">${fmt(v)}</text></g>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+
+// ------------------------------------------------------------------ Conteos
+const COLS = [['inicio', 'Fecha'], ['sku', 'SKU'], ['abc', 'ABC'], ['operador', 'Operador'], ['app_T', 'App al contar', 1], ['open_order', 'Open order', 1],
+  ['contado', 'Contado', 1], ['dif_app', 'Dif. App', 1], ['dif_ajustada', 'Dif. real', 1], ['causa', 'Causa'], ['est_aj', 'Ajuste App']];
+function tabla(R, corta) {
+  if (!R.length) return '<div class="empty">Nada que mostrar.</div>';
+  const cols = corta ? COLS.filter(([k]) => !['operador', 'abc'].includes(k)) : COLS;
+  return `<div class="tablewrap"><table><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'n' : ''}" data-k="${k}">${l}${S.orden.k === k ? (S.orden.d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>
+  ${R.map((r) => `<tr class="row" data-i="${S.rows.indexOf(r)}">${cols.map(([k]) => celda(r, k)).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const AJ = { ok: ['ok', '✓ Ajustada'], mal: ['crit', '⚠ Ajuste distinto'], pend: ['warn', '● Pendiente'], na: ['', '—'] };
+function celda(r, k) {
+  const v = r[k];
+  if (k === 'inicio') return `<td style="white-space:nowrap">${fechaCorta(dCL(new Date(v)))} ${hora(v)}</td>`;
+  if (k === 'sku') return `<td><div class="sku">${esc(v)}</div><div class="nm">${esc(r.nombre)}</div></td>`;
+  if (k === 'causa') return `<td><span class="chip ${r.causa_k}">${esc(v)}</span>${r.detalle ? `<div class="nm" title="${esc(r.detalle)}">${esc(r.detalle)}</div>` : ''}</td>`;
+  if (k === 'est_aj') { const [c, l] = AJ[v]; return `<td>${l === '—' ? '<span class="nm">—</span>' : `<span class="chip ${c}">${l}</span>`}</td>`; }
+  if (k === 'dif_app' || k === 'dif_ajustada') return `<td class="n ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}" style="font-weight:${k === 'dif_ajustada' ? 700 : 400}">${sg(v)}</td>`;
+  if (typeof v === 'number') return `<td class="n">${fmt(v)}</td>`;
+  return `<td>${esc(v)}</td>`;
+}
+function ordenar(R) {
+  const { k, d } = S.orden;
+  return [...R].sort((a, b) => { const x = a[k], y = b[k]; return (typeof x === 'number' ? (k.startsWith('dif') ? Math.abs(x) - Math.abs(y) : x - y) : String(x).localeCompare(String(y))) * d; });
+}
+function conteos() {
+  const R = ordenar(filtradas());
+  $('#main').innerHTML = `<div class="card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div class="grow"><h2>Conteos de ProfitGuard contra la App</h2>
+    <p class="sub" style="margin:0">${R.length} SKUs · Dif. App = contado − App al minuto del conteo · Dif. real = después de open order, canceladas, no contado y packs · clic en una fila para el detalle</p></div>
+    <button class="btn" id="csv">Descargar Excel (CSV)</button></div>${tabla(R)}</div>`;
+  ligarFilas();
+  document.querySelectorAll('th[data-k]').forEach((th) => th.onclick = () => { const k = th.dataset.k; S.orden = { k, d: S.orden.k === k ? -S.orden.d : -1 }; conteos(); });
+  $('#csv').onclick = () => csv(R);
+}
+function ligarFilas() { document.querySelectorAll('tr.row').forEach((tr) => tr.onclick = () => detalle(S.rows[+tr.dataset.i])); }
+function csv(R) {
+  const cab = ['fecha', 'hora', 'conteo_pg', 'estado_pg', 'sku', 'producto', 'abc', 'operador', 'app_al_contar', 'open_order', 'canceladas_sin_reponer', 'pick_sin_pg', 'esperado_app',
+    'contado', 'no_contado_almacen', 'no_contado_recepcion', 'packs', 'fisico', 'dif_app', 'dif_real', 'causa', 'detalle', 'ajuste_sugerido_app', 'ajuste_hecho_app', 'estado_ajuste', 'esperado_wms', 'dif_wms'];
+  const L = R.map((r) => [dCL(new Date(r.inicio)), hora(r.inicio), r.count_id, r.estado, r.sku, r.nombre, r.abc, r.operador, r.app_T, r.open_order, r.cancel, r.pick_sin_pg, r.esperado_app,
+    r.contado, r.no_contado.almacen, r.no_contado.recepcion, r.packs, r.fisico, r.dif_app, r.dif_ajustada, r.causa, r.detalle, r.ajuste_sug, r.aj_post, AJ[r.est_aj][1], r.esperado_wms, r.dif_wms]);
+  const txt = [cab, ...L].map((f) => f.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv' })); a.download = `conteos_vs_app_${rango().join('_')}.csv`; a.click();
+}
+
+// ------------------------------------------------------------------ Detalle
+function detalle(r) {
+  const fila = (l, v, c = '') => `<div>${l}</div><div class="${c}" style="text-align:right">${v}</div>`;
+  const ESTADO = { accepted: 'Aceptado', counted: 'Por revisar', rejected: 'Rechazado', counting: 'Contando', assigned: 'Asignado' };
+  $('#pn').innerHTML = `<div style="display:flex;align-items:flex-start;gap:10px"><div class="grow"><div class="sub" style="margin:0">Conteo #${r.count_id} en ProfitGuard · ${ESTADO[r.estado] ?? r.estado} · ${esc(r.operador)}${r.revisado_por ? ` · revisó ${esc(r.revisado_por)}` : ''}</div>
+    <h2 style="font-size:20px">${esc(r.sku)} <span class="chip ${r.causa_k}">${esc(r.causa)}</span></h2><div class="nm" style="max-width:none">${esc(r.nombre)} · ABC ${r.abc} · tolerancia ±${r.tol} uds</div></div>
+    <button class="btn" id="cl">Cerrar</button></div>
+  <div class="cols" style="margin-top:14px">
+    <div class="card"><h2>Lo que la App debería tener a mano</h2><p class="sub">${fechaCorta(dCL(new Date(r.inicio)))} a las ${hora(r.inicio)}</p><div class="eq">
+      ${fila('Stock App al contar', fmt(r.app_T))}${fila('+ Open order (vendido, aún en estantería)', sg(r.open_order))}
+      ${fila('+ Canceladas que la App no repuso', sg(r.cancel))}${fila('− Pickeado sin descontar en App', sg(-r.pick_sin_pg))}
+      <div class="t">Esperado</div><div class="t" style="text-align:right">${fmt(r.esperado_app)}</div></div></div>
+    <div class="card"><h2>Lo que hay físicamente</h2><p class="sub">Según el conteo y el WMS al mismo minuto</p><div class="eq">
+      ${fila('Contado', fmt(r.contado))}${fila('+ En almacén no contado', sg(r.no_contado.almacen))}${fila('+ En recepción / 3C', sg(r.no_contado.recepcion))}
+      ${fila('+ Dentro de packs armados', sg(r.packs))}<div class="t">Físico</div><div class="t" style="text-align:right">${fmt(r.fisico)}</div></div></div>
+  </div>
+  <div class="card" style="margin-top:14px;display:flex;gap:24px;flex-wrap:wrap">
+    <div><div class="sub" style="margin:0">Dif. App (bruta)</div><div class="big ${r.dif_app > 0 ? 'pos' : r.dif_app < 0 ? 'neg' : ''}">${sg(r.dif_app)}</div></div>
+    <div><div class="sub" style="margin:0">Dif. real</div><div class="big ${r.dif_ajustada > 0 ? 'pos' : r.dif_ajustada < 0 ? 'neg' : ''}">${sg(r.dif_ajustada)}</div></div>
+    <div><div class="sub" style="margin:0">Ajuste sugerido en App</div><div class="big">${sg(r.ajuste_sug)}</div><div class="nm">${r.cancel ? `incluye reponer ${r.cancel} canceladas` : ''}</div></div>
+    <div><div class="sub" style="margin:0">Ajustes hechos en App después</div><div class="big">${r.ajustes_post.length ? sg(r.aj_post) : '—'}</div><div>${AJ[r.est_aj][1] !== '—' ? `<span class="chip ${AJ[r.est_aj][0]}">${AJ[r.est_aj][1]}</span>` : ''}</div></div>
+    <div><div class="sub" style="margin:0">Dif. WMS (la de ProfitGuard)</div><div class="big">${sg(r.dif_wms)}</div></div>
+  </div>
+  ${r.cruce ? `<div class="card" style="margin-top:14px"><b>Posible cruce con ${esc(r.cruce)}</b>: las diferencias se compensan. Corregir con un traspaso entre SKUs, no con dos ajustes.</div>` : ''}
+  <div class="card" style="margin-top:14px"><h2>Ubicaciones contadas</h2><table><thead><tr><th>Ubicación</th><th>Hora</th><th class="n">Esperado WMS</th><th class="n">Contado</th><th class="n">Dif. WMS</th><th>Notas</th></tr></thead><tbody>
+    ${r.ubic.map((u) => `<tr><td>${esc(u.ubic)}</td><td>${hora(u.inicio)}–${hora(u.fin)}</td><td class="n">${fmt(u.esperado_wms)}</td><td class="n">${fmt(u.contado)}</td><td class="n">${sg(u.dif_wms)}</td><td>${u.movido ? '<span class="chip warn">se movió mientras contaban</span>' : ''}${u.reservado ? ` reservado ${u.reservado}` : ''}</td></tr>`).join('')}</tbody></table>
+    ${r.ubic_no_contadas.length ? `<p class="sub" style="margin-top:12px">Con stock en el WMS pero fuera del conteo: ${r.ubic_no_contadas.map((u) => `${esc(u.ubic)} (${u.uds}, ${u.zona})`).join(' · ')}</p>` : ''}
+    ${r.packs_det.length ? `<p class="sub">Packs armados: ${r.packs_det.map((p) => `${esc(p.sku)} × ${p.packs} = ${p.uds} uds`).join(' · ')}</p>` : ''}</div>
+  <div class="card" style="margin-top:14px"><h2>Documentos que explican la diferencia</h2><p class="sub">Ventas, Full, envíos manuales y cambios donde la App y la bodega no iban al mismo ritmo al momento del conteo</p>
+    ${r.docs.length ? `<table><thead><tr><th>Documento</th><th>N° canal</th><th class="n">Uds</th><th>Qué pasó</th></tr></thead><tbody>${r.docs.sort((a, b) => Math.abs(b.uds) - Math.abs(a.uds)).map((d) => `<tr><td>${esc(d.doc)}</td><td>${esc(d.num ?? '')}</td><td class="n">${sg(d.uds)}</td><td>${esc(d.tipo)}</td></tr>`).join('')}</tbody></table>` : '<div class="nm">Ninguno</div>'}</div>
+  ${r.ajustes_post.length ? `<div class="card" style="margin-top:14px"><h2>Ajustes en la App después del conteo</h2><table><tbody>${r.ajustes_post.map((a) => `<tr><td>${new Date(a.fecha).toLocaleString('es-CL', { timeZone: TZ })}</td><td class="n">${sg(a.uds)}</td><td>App quedó en ${fmt(a.final)}</td><td>${esc(a.nota ?? '')} ${esc(a.quien ?? '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  <p class="sub" style="margin-top:14px">Stock App hoy: ${fmt(r.app_actual)} · calculado ${new Date(r.calc_at).toLocaleString('es-CL', { timeZone: TZ })} <button class="link" id="rc">Recalcular ahora</button></p>`;
+  $('#dr').classList.add('on'); $('#pn').scrollTop = 0;
+  $('#cl').onclick = () => $('#dr').classList.remove('on');
+  $('#rc').onclick = async () => { $('#rc').textContent = 'Recalculando…'; try { await api({ accion: 'recalcular', id: r.count_id }); $('#dr').classList.remove('on'); await cargar(); } catch (e) { $('#rc').textContent = e.message; } };
+}
+
+// ------------------------------------------------------------------ Acciones
+function acciones() {
+  const R = filtradas().filter((r) => r.contado_completo);
+  const pend = R.filter((r) => r.est_aj === 'pend' && !r.cruce).sort((a, b) => Math.abs(b.ajuste_sug) - Math.abs(a.ajuste_sug));
+  const mal = R.filter((r) => r.est_aj === 'mal');
+  const cruces = []; const vistos = new Set();
+  for (const r of R.filter((x) => x.cruce)) { const k = [r.sku, r.cruce].sort().join('|'); if (!vistos.has(k)) { vistos.add(k); cruces.push([r, R.find((x) => x.sku === r.cruce)]); } }
+  const porRevisar = filtradas().filter((r) => r.estado === 'counted');
+  const sinEsc = R.reduce((a, r) => a + r.salio_antes_sin_escaneo, 0);
+  const sec = (t, s, body) => `<div class="card" style="margin-top:14px"><h2>${t}</h2><p class="sub">${s}</p>${body}</div>`;
+  const lista = (rows, f) => rows.length ? `<table><tbody>${rows.map((r) => `<tr class="row" data-i="${S.rows.indexOf(r)}">${f(r)}</tr>`).join('')}</tbody></table>` : '<div class="nm">Nada pendiente 👌</div>';
+  $('#main').innerHTML =
+    sec(`Ajustes pendientes en la App (${pend.length})`, 'Diferencia real fuera de tolerancia y sin ajuste en la App después del conteo. El ajuste sugerido deja la App igual a lo físico.',
+      lista(pend, (r) => `<td><div class="sku">${esc(r.sku)}</div><div class="nm">${esc(r.nombre)}</div></td><td>${fechaCorta(dCL(new Date(r.inicio)))}</td><td class="n" style="font-weight:700">${sg(r.ajuste_sug)} uds</td><td><span class="chip ${r.causa_k}">${r.causa}</span><div class="nm">${esc(r.detalle)}</div></td>`)) +
+    sec(`Ajustes que no dejan la App igual a lo contado (${mal.length})`, 'Se ajustó la App después del conteo, pero por una cantidad distinta a la sugerida.',
+      lista(mal, (r) => `<td><div class="sku">${esc(r.sku)}</div></td><td>Se ajustó ${sg(r.aj_post)}</td><td>Correspondía ${sg(r.ajuste_sug)}</td><td class="nm">${esc(r.ajustes_post.map((a) => a.nota).filter(Boolean).join(' · '))}</td>`)) +
+    sec(`Cruces de SKU (${cruces.length})`, 'Sobra en uno y falta en su hermano. Se corrige con un traspaso entre SKUs, no con dos ajustes.',
+      cruces.length ? `<table><tbody>${cruces.map(([a, b]) => `<tr><td><b>${esc(a.sku)}</b> ${sg(a.dif_ajustada)}</td><td><b>${esc(b?.sku)}</b> ${sg(b?.dif_ajustada)}</td><td>Neto ${sg(a.dif_ajustada + (b?.dif_ajustada ?? 0))}</td></tr>`).join('')}</tbody></table>` : '<div class="nm">Ninguno detectado</div>') +
+    sec(`Conteos por revisar en ProfitGuard (${porRevisar.length})`, 'Terminados por el operador y esperando que el líder los acepte o pida reconteo.',
+      lista(porRevisar, (r) => `<td><div class="sku">${esc(r.sku)}</div></td><td>#${r.count_id}</td><td>${esc(r.operador)}</td><td class="n">${sg(r.dif_wms)} vs WMS</td><td class="n">${sg(r.dif_ajustada)} vs App</td>`)) +
+    sec('Proceso', 'Señales de que la App y la bodega no van al mismo ritmo', `<ul class="list">
+      <li><b>${fmt(sinEsc)}</b> unidades de estos SKUs salieron de la bodega sin escaneo en el WMS antes del conteo.</li>
+      <li><b>${fmt(R.reduce((a, r) => a + r.cancel, 0))}</b> unidades de ventas canceladas que la App no repuso.</li>
+      <li><b>${fmt(R.filter((r) => r.no_contado.almacen + r.no_contado.recepcion > 0).length)}</b> SKUs con stock en ubicaciones que no entraron al conteo.</li></ul>`);
+  ligarFilas();
+}
+
+// ------------------------------------------------------------------ Cobertura del ciclo
+function cobertura() {
+  const cal = S.datos.calendario;
+  if (!cal.length) { $('#main').innerHTML = '<div class="empty">No hay calendario de ciclo cargado.</div>'; return; }
+  const hoy = dCL(new Date());
+  const contados = new Map();
+  for (const r of S.rows) if (r.contado_completo) contados.set(r.sku, r);
+  const porAbc = {};
+  for (const c of cal) { const a = (porAbc[c.abc] ??= { plan: 0, hechos: 0, vencidos: 0 }); a.plan++; if (contados.has(c.sku)) a.hechos++; else if (c.fecha < hoy) a.vencidos++; }
+  const venc = cal.filter((c) => c.fecha < hoy && !contados.has(c.sku));
+  const prox = cal.filter((c) => c.fecha >= hoy).slice(0, 40);
+  $('#main').innerHTML = `<p class="sub">Calendario ${esc(cal[0].ciclo)}. Un SKU cuenta como cubierto si tiene un conteo terminado en ProfitGuard dentro del rango elegido (usa «Ciclo» para ver todo el ciclo).</p>
+  <div class="grid kpis">${Object.entries(porAbc).sort().map(([k, a]) => `<div class="card kpi"><div class="l">Categoría ${k}</div><div class="v">${pct(a.hechos / a.plan)}</div><div class="s">${a.hechos} de ${a.plan} contados · ${a.vencidos} atrasados</div><div class="prog"><i style="width:${(a.hechos / a.plan) * 100}%"></i></div></div>`).join('')}</div>
+  <div class="grid two"><div class="card"><h2>Atrasados (${venc.length})</h2><p class="sub">Planificados antes de hoy y sin conteo en el rango</p>
+    <div class="tablewrap"><table><thead><tr><th>Fecha plan</th><th>SKU</th><th>ABC</th></tr></thead><tbody>${venc.map((c) => `<tr><td>${fechaCorta(c.fecha)}</td><td>${esc(c.sku)}</td><td>${c.abc}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>Próximos</h2><p class="sub">Lo que viene en el calendario</p>
+    <div class="tablewrap"><table><thead><tr><th>Fecha plan</th><th>SKU</th><th>ABC</th><th></th></tr></thead><tbody>${prox.map((c) => `<tr><td>${fechaCorta(c.fecha)}</td><td>${esc(c.sku)}</td><td>${c.abc}</td><td>${contados.has(c.sku) ? '<span class="chip ok">ya contado</span>' : ''}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+}
+
+render();
+</script>
+</body>
+</html>
