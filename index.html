@@ -4,30 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Conteos vs App · ET Brands</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23257de0'/><path d='M8 22V12m6 10V8m6 14v-7m6 7V11' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="icon" href="logo.webp">
 <style>
 :root{
   color-scheme:light;
   --page:#f6f7f9;--surface:#fff;--ink:#191919;--ink2:#666;--ink3:#8a8a8a;--line:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.10);
-  --s1:#257de0;--s2:#f47230;--s3:#00b894;
+  --s1:#e9501e;--s2:#257de0;--s3:#00b894;--brand:#e9501e;--brand-gray:#8a8a8a;
   --good:#0aac23;--good-t:#006c10;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;
-  --chip-ok:#e6f6e9;--chip-warn:#fff4d6;--chip-crit:#fde4e4;--chip-info:#e5f0fc;--chip-n:#efefef;
-  --acc:#257de0;--r:14px;
+  --chip-ok:#e6f6e9;--chip-warn:#fff4d6;--chip-crit:#fde4e4;--chip-info:#fdebe4;--chip-n:#efefef;
+  --acc:#e9501e;--r:12px;
 }
 @media (prefers-color-scheme:dark){:root{
   color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--ink3:#7a7a7a;--line:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--good-t:#53c556;
-  --chip-ok:#16301b;--chip-warn:#3a2f10;--chip-crit:#3d1a1a;--chip-info:#14283f;--chip-n:#2a2a2a;--acc:#338ced}}
+  --s1:#f06a3a;--s2:#338ced;--s3:#00a888;--brand:#f06a3a;--good-t:#53c556;
+  --chip-ok:#16301b;--chip-warn:#3a2f10;--chip-crit:#3d1a1a;--chip-info:#3a1d12;--chip-n:#2a2a2a;--acc:#f06a3a}}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--page);color:var(--ink)}
 button,input,select{font:inherit;color:inherit}
-.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:3px solid var(--brand);box-shadow:0 1px 0 var(--line)}
 .bar{max-width:1320px;margin:auto;display:flex;align-items:center;gap:16px;padding:10px 20px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
-.logo i{width:28px;height:28px;border-radius:8px;background:var(--acc);display:grid;place-items:center}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:16px;white-space:nowrap;letter-spacing:.01em;text-transform:uppercase}
+.logo img{height:46px;background:#fff;border-radius:6px;padding:2px 4px}
+.logo b{color:var(--brand-gray);font-weight:700}
+.logo .sep{width:1px;height:26px;background:var(--line)}
 .tabs{display:flex;gap:4px;margin-left:8px}
-.tab{border:0;background:none;padding:8px 12px;border-radius:9px;cursor:pointer;color:var(--ink2);font-weight:600}
-.tab.on{background:var(--chip-info);color:var(--acc)}
+.tab{border:0;background:none;padding:10px 12px;cursor:pointer;color:var(--ink2);font-weight:650;border-bottom:3px solid transparent;margin-bottom:-13px}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--brand)}
 .who{margin-left:auto;color:var(--ink2);font-size:13px;display:flex;gap:12px;align-items:center;white-space:nowrap}
 .link{border:0;background:none;color:var(--acc);cursor:pointer;padding:0}
 main{max-width:1320px;margin:auto;padding:18px 20px 60px}
@@ -42,6 +45,7 @@ main{max-width:1320px;margin:auto;padding:18px 20px 60px}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .card{background:var(--surface);border-radius:var(--r);box-shadow:0 0 0 1px var(--ring);padding:16px}
 .kpi .l{color:var(--ink2);font-size:12.5px;font-weight:600}
+.kpi{border-top:3px solid var(--brand-gray)}
 .kpi .v{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
 .kpi .s{color:var(--ink2);font-size:12.5px;margin-top:2px}
 .two{grid-template-columns:1.4fr 1fr;margin-top:14px}
@@ -78,7 +82,7 @@ td.n,th.n{text-align:right}
 .login{max-width:380px;margin:12vh auto;padding:28px}
 .login input{width:100%;margin:6px 0 12px}
 .err{color:var(--crit);font-size:13px;min-height:18px}
-.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--s1);border-radius:4px}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--brand);border-radius:4px}
 </style>
 </head>
 <body>
@@ -133,7 +137,7 @@ function enriquecer(rows) {
     r.dup = ultimo.get(r.sku + dCL(new Date(r.inicio))) !== r;
     r.abc = abcDe(r.sku);
     r.tol = tolerancia(r.abc, r.esperado_app);
-    // lo contado + almacén no contado es firme; recepción (tránsito) y packs armados solo se suman si explican la diferencia,
+    // lo contado + almacén no contado es firme; recepción (tránsito) y packs armados solo se suman si achican la diferencia,
     // porque a veces ya están en la App (compra ingresada) y a veces no
     const alm = r.no_contado.almacen, rec = r.no_contado.recepcion, pk = r.packs;
     const base = r.contado + alm - r.esperado_app;
@@ -141,7 +145,7 @@ function enriquecer(rows) {
     if (rec) ops.push([rec, 0]);
     if (pk) ops.push([0, pk]);
     if (rec && pk) ops.push([rec, pk]);
-    const ok = ops.find(([a, b]) => Math.abs(base + a + b) <= r.tol) ?? [0, 0];
+    const ok = ops.reduce((m, o) => (Math.abs(base + o[0] + o[1]) < Math.abs(base + m[0] + m[1]) ? o : m), [0, 0]); // la opción que más cierra la diferencia
     r.usa_rec = ok[0]; r.usa_pk = ok[1];
     r.parcial = alm > 0;
     r.fisico = r.contado + alm + ok[0] + ok[1];
@@ -154,7 +158,8 @@ function enriquecer(rows) {
     r.cruce = null;
   }
   // cruces de SKU: misma familia, signos opuestos, se compensan (±35%) y dentro de 7 días
-  const malos = rows.filter((r) => !r.ok_aj && r.contado_completo);
+  for (const r of rows) { r.parcial_fuerte = r.no_contado.almacen > r.contado; r.medible = r.contado_completo && !r.es_kit && !r.parcial_fuerte && !r.dup; }
+  const malos = rows.filter((r) => !r.ok_aj && r.medible);
   for (const a of malos) for (const b of malos) {
     if (a === b || a.cruce || b.cruce || familia(a.sku) !== familia(b.sku) || Math.sign(a.dif_ajustada) === Math.sign(b.dif_ajustada)) continue;
     if (Math.abs(new Date(a.inicio) - new Date(b.inicio)) > 7 * 864e5) continue;
@@ -164,6 +169,8 @@ function enriquecer(rows) {
   for (const r of rows) {
     let c, k;
     if (!r.contado_completo) { c = 'Conteo incompleto'; k = 'warn'; }
+    else if (r.es_kit) { c = 'Pack / kit'; k = ''; }
+    else if (r.parcial_fuerte) { c = 'Conteo parcial'; k = 'warn'; }
     else if (r.ok_aj && r.ok_app) { c = 'OK'; k = 'ok'; }
     else if (r.ok_aj) { c = 'Explicada'; k = 'info'; }
     else if (r.cruce) { c = 'Cruce de SKU'; k = 'warn'; }
@@ -181,7 +188,7 @@ function enriquecer(rows) {
     // ajuste en la App después del conteo
     const necesita = Math.abs(r.ajuste_sug) > r.tol;
     if (r.ajustes_post?.length) r.est_aj = Math.abs(r.aj_post - r.ajuste_sug) <= r.tol ? 'ok' : 'mal';
-    else r.est_aj = necesita && r.contado_completo ? 'pend' : 'na';
+    else r.est_aj = necesita && r.medible ? 'pend' : 'na';
   }
   return rows;
 }
@@ -209,7 +216,7 @@ function filtradas() {
 // ------------------------------------------------------------------ pantallas
 function render() {
   if (!S.token) {
-    $('#app').innerHTML = `<div class="card login"><div class="logo" style="margin-bottom:14px"><i>${icono()}</i>Conteos vs App</div>
+    $('#app').innerHTML = `<div class="card login"><div style="text-align:center;margin-bottom:18px"><img src="logo.webp" alt="ET Brands" style="height:110px"><div style="font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-top:6px">Conteos <b style="color:var(--brand-gray)">vs</b> App</div></div>
       <p class="sub">Entra con tu correo y la misma clave de Gemba.</p>
       <label>Correo<input class="inp" id="em" type="email" autocomplete="username"></label>
       <label>Clave<input class="inp" id="pw" type="password" autocomplete="current-password"></label>
@@ -227,7 +234,7 @@ function render() {
     return;
   }
   const tabs = [['resumen', 'Resumen'], ['conteos', 'Conteos'], ['acciones', 'Acciones'], ['cobertura', 'Cobertura del ciclo']];
-  $('#app').innerHTML = `<div class="top"><div class="bar"><div class="logo"><i>${icono()}</i>Conteos vs App</div>
+  $('#app').innerHTML = `<div class="top"><div class="bar"><div class="logo"><img src="logo.webp" alt="ET Brands"><span class="sep"></span>Conteos <b>vs</b> App</div>
     <nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.vista === k ? 'on' : ''}" data-v="${k}">${l}</button>`).join('')}</nav>
     <div class="who">${esc(S.nombre ?? '')}<button class="link" id="out">Salir</button></div></div></div>
     <main><div class="filters">
@@ -257,7 +264,7 @@ const icono = () => `<svg width="16" height="16" viewBox="0 0 32 32"><path d="M8
 
 // ------------------------------------------------------------------ Resumen
 function resumen() {
-  const R = filtradas().filter((r) => r.contado_completo && !r.dup);
+  const R = filtradas().filter((r) => r.medible);
   if (!R.length) { $('#main').innerHTML = '<div class="empty">No hay conteos terminados en este rango.</div>'; return; }
   const n = R.length, ira = (k) => R.filter((r) => r[k]).length / n;
   const sobr = R.filter((r) => !r.ok_aj && r.dif_ajustada > 0).reduce((a, r) => a + r.dif_ajustada, 0);
@@ -265,7 +272,7 @@ function resumen() {
   const oo = R.reduce((a, r) => a + r.open_order, 0);
   const pend = R.filter((r) => r.est_aj === 'pend' || r.est_aj === 'mal').length;
   $('#main').innerHTML = `<div class="grid kpis">
-    ${kpi('SKUs contados', fmt(n), `${new Set(R.map((r) => r.count_id)).size} conteos en ProfitGuard`)}
+    ${kpi('SKUs contados', fmt(n), `${new Set(R.map((r) => r.count_id)).size} conteos en ProfitGuard · ${fmt(S.rows.filter((r) => !r.medible && !r.dup).length)} fuera del cálculo (packs, parciales, incompletos)`)}
     ${kpi('IRA vs App (ajustado)', pct(ira('ok_aj')), 'Calza con la App considerando open order, canceladas y no contado')}
     ${kpi('IRA vs App (bruto)', pct(ira('ok_app')), 'Contado contra el stock de la App sin ajustar')}
     ${kpi('IRA vs WMS', pct(ira('ok_wms')), 'Lo que mide el conteo de ProfitGuard')}
@@ -325,7 +332,7 @@ function barras(el, datos) {
     const yy = i * fila + 8, bw = Math.max(4, ((W - L - Rr) * v) / max);
     g += `<g class="b"><rect x="0" y="${i * fila}" width="${W}" height="${fila}" fill="transparent"/>
       <text x="${L - 10}" y="${yy + 14}" font-size="12" fill="var(--ink)" text-anchor="end">${n}</text>
-      <rect x="${L}" y="${yy + 2}" width="${bw}" height="18" rx="4" fill="${n === 'Diferencia real' ? 'var(--crit)' : 'var(--s1)'}"/>
+      <rect x="${L}" y="${yy + 2}" width="${bw}" height="18" rx="4" fill="${n === 'Diferencia real' ? 'var(--brand)' : 'var(--brand-gray)'}"/>
       <text x="${L + bw + 6}" y="${yy + 15}" font-size="12" fill="var(--ink2)">${fmt(v)}</text></g>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
@@ -384,7 +391,7 @@ function detalle(r) {
   <div class="cols" style="margin-top:14px">
     <div class="card"><h2>Lo que la App debería tener a mano</h2><p class="sub">${fechaCorta(dCL(new Date(r.inicio)))} a las ${hora(r.inicio)}</p><div class="eq">
       ${fila('Stock App al contar', fmt(r.app_T))}${fila('+ Open order (vendido, aún en estantería)', sg(r.open_order))}
-      ${fila('+ Canceladas que la App no repuso', sg(r.cancel))}${fila('− Pickeado sin descontar en App', sg(-r.pick_sin_pg))}
+      ${fila('+ Canceladas que la App no repuso', sg(r.cancel))}${fila('− Pickeado sin descontar en App', sg(-r.pick_sin_pg || 0))}
       <div class="t">Esperado</div><div class="t" style="text-align:right">${fmt(r.esperado_app)}</div></div></div>
     <div class="card"><h2>Lo que hay físicamente</h2><p class="sub">Según el conteo y el WMS al mismo minuto</p><div class="eq">
       ${fila('Contado', fmt(r.contado))}${fila('+ En almacén no contado', sg(r.no_contado.almacen))}
@@ -414,7 +421,7 @@ function detalle(r) {
 
 // ------------------------------------------------------------------ Acciones
 function acciones() {
-  const R = filtradas().filter((r) => r.contado_completo && !r.dup);
+  const R = filtradas().filter((r) => r.medible);
   const pend = R.filter((r) => r.est_aj === 'pend' && !r.cruce).sort((a, b) => Math.abs(b.ajuste_sug) - Math.abs(a.ajuste_sug));
   const mal = R.filter((r) => r.est_aj === 'mal');
   const cruces = []; const vistos = new Set();
